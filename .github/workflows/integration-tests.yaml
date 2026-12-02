@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   integration-tests:
+    # Forks without a Slack test workspace run the credentialed suite manually.
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.fork
     runs-on: ubuntu-latest
 
     steps:

@@ -2010,12 +2010,12 @@ func (ch *ConversationsHandler) parseParamsToolSearch(ctx context.Context, req m
 		}
 		addFilter(filters, "in", f)
 	} else if im := req.GetString("filter_in_im_or_mpim", ""); im != "" {
-		resolved, err := resolveIMChannelID(strings.TrimSpace(ctx, im), ch.apiProvider.ProvideChannelsMaps())
+		resolved, err := resolveIMChannelID(strings.TrimSpace(im), ch.apiProvider.ProvideChannelsMaps())
 		if err != nil {
 			ch.logger.Error("Invalid IM/MPIM filter", zap.String("filter", im), zap.Error(err))
 			return nil, err
 		}
-		f, err := ch.paramFormatUser(resolved)
+		f, err := ch.paramFormatUser(ctx, resolved)
 		if err != nil {
 			ch.logger.Error("Invalid IM/MPIM filter", zap.String("filter", im), zap.Error(err))
 			return nil, err
@@ -2104,6 +2104,9 @@ func isSlackUserIDPrefix(s string) bool {
 func resolveIMChannelID(raw string, cms *provider.ChannelsCache) (string, error) {
 	if !strings.HasPrefix(raw, "D") {
 		return raw, nil
+	}
+	if cms == nil {
+		return "", provider.ErrChannelsNotReady
 	}
 	chn, ok := cms.Channels[raw]
 	if !ok {
