@@ -15,7 +15,30 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
+
+func TestUnitFileUploadArgumentsAreNotLogged(t *testing.T) {
+	core, logs := observer.New(zap.DebugLevel)
+	input := map[string]any{
+		"content": "private text", "content_base64": "encoded text",
+		"initial_comment": "private caption", "file_path": "/private/file",
+	}
+	handler := buildLoggerMiddleware(zap.New(core))(func(_ context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		require.Equal(t, input, request.GetArguments())
+		return mcp.NewToolResultText("ok"), nil
+	})
+	request := mcp.CallToolRequest{}
+	request.Params.Name = ToolFileUpload
+	request.Params.Arguments = input
+	_, err := handler(t.Context(), request)
+	require.NoError(t, err)
+	require.Len(t, logs.All(), 2)
+	for _, entry := range logs.All() {
+		require.NotContains(t, entry.ContextMap(), "params")
+		require.Equal(t, ToolFileUpload, entry.ContextMap()["tool"])
+	}
+}
 
 func TestShouldAddTool_ReadOnly_EmptyEnabledTools(t *testing.T) {
 	t.Run("all read-only tools registered with empty enabledTools", func(t *testing.T) {

@@ -27,7 +27,7 @@ func TestUnitOpenUploadFileRefusesFifo(t *testing.T) {
 	// which would wedge the tool call with no way to cancel it.
 	done := make(chan error, 1)
 	go func() {
-		f, _, err := openUploadFile(fifo)
+		f, _, err := openUploadFile(fifo, []string{dir})
 		if f != nil {
 			f.Close()
 		}
@@ -47,7 +47,7 @@ func TestUnitOpenUploadFileRefusesDevice(t *testing.T) {
 	if _, err := os.Stat("/dev/zero"); err != nil {
 		t.Skip("/dev/zero unavailable")
 	}
-	f, _, err := openUploadFile("/dev/zero")
+	f, _, err := openUploadFile("/dev/zero", []string{"/dev"})
 	if f != nil {
 		f.Close()
 	}

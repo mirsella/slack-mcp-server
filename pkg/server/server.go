@@ -289,7 +289,7 @@ func NewMCPServer(provider *provider.ApiProvider, logger *zap.Logger, enabledToo
 			mcp.WithString("snippet_type",
 				mcp.Description("Syntax highlighting for text snippets, e.g. 'python', 'go', 'yaml'."),
 			),
-		), conversationsHandler.FileUploadHandler)
+		), conversationsHandler.FileUploadHandler(os.Getenv("SLACK_MCP_FILE_UPLOAD_TOOL"), os.Getenv("SLACK_MCP_FILE_UPLOAD_PATHS")))
 	}
 
 	conversationsSearchTool := mcp.NewTool(ToolConversationsSearchMessages,
@@ -751,10 +751,12 @@ func buildErrorRecoveryMiddleware(logger *zap.Logger) server.ToolHandlerMiddlewa
 func buildLoggerMiddleware(logger *zap.Logger) server.ToolHandlerMiddleware {
 	return func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
 		return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			logger.Info("Request received",
-				zap.String("tool", req.Params.Name),
-				zap.Any("params", req.Params),
-			)
+			fields := []zap.Field{zap.String("tool", req.Params.Name)}
+			// Captions, local paths and inline file content must not enter the logs.
+			if req.Params.Name != ToolFileUpload {
+				fields = append(fields, zap.Any("params", req.Params))
+			}
+			logger.Info("Request received", fields...)
 
 			startTime := time.Now()
 

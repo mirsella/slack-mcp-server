@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/korotovsky/slack-mcp-server/pkg/handler"
 	"github.com/korotovsky/slack-mcp-server/pkg/provider"
 	"github.com/korotovsky/slack-mcp-server/pkg/server"
 	"github.com/mattn/go-isatty"
@@ -66,6 +67,11 @@ func main() {
 			zap.String("context", "console"),
 			zap.Error(err),
 		)
+	}
+
+	err = handler.ValidateFileUploadConfig(os.Getenv("SLACK_MCP_FILE_UPLOAD_TOOL"), os.Getenv("SLACK_MCP_FILE_UPLOAD_PATHS"))
+	if err != nil {
+		logger.Fatal("invalid file_upload configuration", zap.Error(err))
 	}
 
 	p := provider.New(transport, logger)
